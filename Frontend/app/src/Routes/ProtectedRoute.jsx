@@ -1,0 +1,25 @@
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuth } from '../context/auth.context';
+
+const ProtectedRoute = () => {
+    const { user, loading } = useAuth();
+
+    if (loading) {
+        return (
+            <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            </div>
+        );
+    }
+
+    // Extra safety: also check for token in storage
+    const hasToken = localStorage.getItem('token');
+
+    if (!user || !hasToken) {
+        return <Navigate to="/login" replace />;
+    }
+
+    return <Outlet />;
+};
+
+export default ProtectedRoute;
