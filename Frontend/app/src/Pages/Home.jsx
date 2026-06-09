@@ -59,16 +59,22 @@ const Home = () => {
         <div className={`flex justify-center px-4 py-6 min-h-screen transition-colors duration-300 ${darkMode ? 'bg-black' : 'bg-[#FAFAFA]'}`}>
             <div className="flex w-full max-w-[935px]">
                 
-                {/* ── Main Feed (centered like Instagram) ── */}
-                <main className="w-[470px] flex-shrink-0">
+                {/* ── Main Feed (centered layout dynamically sized for mobile screens) ── */}
+                <main className="w-full max-w-[470px] flex-shrink-0 lg:w-[470px]">
+                    
+                    {/* Mobile/Tablet Suggestions (Visible only below `lg` break width) */}
+                    <div className="lg:hidden mb-6 w-full">
+                        <Suggestion darkMode={darkMode} />
+                    </div>
+
                     {loading ? (
                         <div className={`text-center mt-10 text-sm ${darkMode ? 'text-[#A8A8A8]' : 'text-gray-500'}`}>
                             Loading posts…
                         </div>
                     ) : posts.length > 0 ? (
-                    posts.map((post) => (
-                        <Post key={post._id} post={post} darkMode={darkMode} />
-                    ))
+                        posts.map((post) => (
+                            <Post key={post._id} post={post} darkMode={darkMode} />
+                        ))
                     ) : (
                         <div className={`text-center mt-10 text-sm ${darkMode ? 'text-[#A8A8A8]' : 'text-gray-500'}`}>
                             No posts found.
@@ -76,7 +82,7 @@ const Home = () => {
                     )}
                 </main>
 
-                {/* ── Right Sidebar: Suggestions - Pushed to the far right corner like Instagram ── */}
+                {/* ── Right Sidebar Suggestions (Visible on desktop `lg` devices) ── */}
                 <aside className="hidden lg:block w-[320px] ml-auto">
                     <div className="sticky top-8 pr-2">
                         <Suggestion darkMode={darkMode} />

@@ -11,8 +11,14 @@ const Suggestion = ({ darkMode }) => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [fetched, setFetched] = useState(false);
+    
+    // Prevent repeated API requests once a dispatch has been initiated
+    const [sentRequest, setSentRequest] = useState(false);
 
     const fetchSuggestions = useCallback(async () => {
+        if (sentRequest) return; // Disallow subsequent triggers
+
+        setSentRequest(true);
         setLoading(true);
         setError(null);
         try {
@@ -29,48 +35,59 @@ const Suggestion = ({ darkMode }) => {
                 setCurrentIndex(0);
                 setFetched(true);
             } else {
-                setError('Could not load suggestions.');
+                setError('No suggestions available at the moment.');
             }
         } catch (err) {
             setError('Something went wrong.');
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [sentRequest]);
 
     const handleUp = useCallback(async () => {
         if (!fetched) {
-            await fetchSuggestions();
+            if (!sentRequest) {
+                await fetchSuggestions();
+            }
             return;
         }
         if (suggestions.length === 0) return;
         setCurrentIndex((prev) =>
             prev === 0 ? suggestions.length - 1 : prev - 1
         );
-    }, [fetched, fetchSuggestions, suggestions.length]);
+    }, [fetched, sentRequest, fetchSuggestions, suggestions.length]);
 
     const handleDown = useCallback(async () => {
         if (!fetched) {
-            await fetchSuggestions();
+            if (!sentRequest) {
+                await fetchSuggestions();
+            }
             return;
         }
         if (suggestions.length === 0) return;
         setCurrentIndex((prev) =>
             prev === suggestions.length - 1 ? 0 : prev + 1
         );
-    }, [fetched, fetchSuggestions, suggestions.length]);
+    }, [fetched, sentRequest, fetchSuggestions, suggestions.length]);
 
     const currentUser = suggestions[currentIndex] ?? null;
 
     return (
-        <div className="w-full">
-            {/* Instagram exact style header with dropdown arrows on the right */}
+        <div
+            className={`rounded-2xl p-4 shadow-lg border transition-colors duration-300 w-full lg:max-w-[280px] ${
+                darkMode
+                    ? 'bg-gray-900 border-gray-700 text-white'
+                    : 'bg-white border-gray-100 text-gray-800'
+            }`}
+            style={{ minWidth: '220px' }}
+        >
+            {/* Header */}
             <div className="flex items-center justify-between mb-3 px-1">
                 <span className={`text-[12px] font-semibold tracking-wide ${darkMode ? 'text-[#A8A8A8]' : 'text-[#8E8E8E]'}`}>
                     Suggested for you
                 </span>
 
-                {/* Dropdown arrows - only control, right aligned like IG */}
+                {/* Dropdown arrows */}
                 <div className="flex gap-0.5">
                     <button
                         onClick={handleUp}
@@ -91,7 +108,7 @@ const Suggestion = ({ darkMode }) => {
                 </div>
             </div>
 
-            {/* Content - clean Instagram row */}
+            {/* Content Area */}
             <div className="min-h-[70px]">
                 {loading && (
                     <div className="py-4 flex justify-center">
@@ -111,7 +128,7 @@ const Suggestion = ({ darkMode }) => {
 
                 {!loading && !error && fetched && suggestions.length === 0 && (
                     <p className={`text-[11px] px-1 ${darkMode ? 'text-[#A8A8A8]' : 'text-[#8E8E8E]'}`}>
-                        No suggestions
+                        No suggestions found
                     </p>
                 )}
 
@@ -136,7 +153,7 @@ const Suggestion = ({ darkMode }) => {
                             </div>
                         </Link>
 
-                        {/* Text */}
+                        {/* User Details */}
                         <Link to={`/profile/${currentUser._id}`} className="flex-1 min-w-0 overflow-hidden">
                             <div className={`text-[14px] font-semibold leading-tight truncate ${darkMode ? 'text-white' : 'text-[#262626]'}`}>
                                 {currentUser.username}
@@ -146,7 +163,7 @@ const Suggestion = ({ darkMode }) => {
                             </div>
                         </Link>
 
-                        {/* IG blue Follow */}
+                        {/* Follow Button */}
                         <button
                             className="text-[#0095F6] text-[12px] font-semibold hover:text-[#00376B] whitespace-nowrap"
                         >

@@ -12,8 +12,10 @@ const sendFollowData = async (req, res) => {
         if (!userId || userId == undefined) {
             return res.status(400).json({ message: 'No User Found' });
         }
-        const followNfollowing = await UserFollow.findOne({ userId: userId }, { userId: 0, _id: 0 });
-        console.log(followNfollowing);
+        const followNfollowing = await UserFollow.findOne({ userId: userId }, { userId: 0, _id: 0 })
+            .populate('followers', 'username name profilePicPathUrl')
+            .populate('following', 'username name profilePicPathUrl');
+        
         return res.status(200).json({ message: 'Success', followNfollowing: followNfollowing });
     } catch (error) {
         return res.status(500).json({ message: 'Failed', error: error });
@@ -84,7 +86,7 @@ const followRequest = async (req, res) => {
             await Notification.create({
                 sender: follower,
                 receiver: following,
-                notifyType: 'Follow'  // Assuming you have a 'Follow' type for direct follows
+                notifyType: 'Follow'
             });
 
             // Emit socket event for direct follow
@@ -93,7 +95,7 @@ const followRequest = async (req, res) => {
                 const io = socketManager.getIO();
                 const senderName = await User.findOne({ _id: follower }, { username: 1 });
                 io.to(targetSocketId).emit('direct-follow', {
-                    senderName: senderName.username,
+                    senderName: senderName ? senderName.username : 'Someone',
                     notifyType: 'Follow'
                 });
             }
@@ -133,7 +135,7 @@ const followRequest = async (req, res) => {
                 const io = socketManager.getIO();
                 const senderName = await User.findOne({ _id: follower }, { username: 1 });
                 io.to(targetSocketId).emit('follow-request', {
-                    senderName: senderName.username,
+                    senderName: senderName ? senderName.username : 'Someone',
                     notifyType: 'Follow_Request'
                 });
             }
@@ -150,7 +152,7 @@ const followRequest = async (req, res) => {
 const acceptRequest = async (req, res) => {
     try {
         const { sender, receiver } = req.body;
-        console.log("Senrder and receiver are", sender, receiver);
+        console.log("Sender and receiver are", sender, receiver);
         if (!sender || !receiver) {
             return res.status(200).json({ message: 'No Data Sent Properly' })
         }
@@ -180,17 +182,17 @@ const acceptRequest = async (req, res) => {
 
         await Promise.all([addFollowing, addFollower]);
 
-
         const senderSocketId = onlineUsers[sender];
         console.log("Sender id is ", senderSocketId);
         if (senderSocketId) {
-            const receiverName = await Notification({ receiver: receiver }, { sender: 0, _id: 0 }).populate('receiver', 'username')
-            console.log("Receiver name is ", receiverName.receiver.username);
-            const io = socketManager.getIO();
-            io.to(senderSocketId).emit('accept-request', {
-                receiverName: receiverName.receiver.username
-
-            })
+            const receiverUser = await User.findOne({ _id: receiver }, { username: 1 });
+            if (receiverUser) {
+                console.log("Receiver name is ", receiverUser.username);
+                const io = socketManager.getIO();
+                io.to(senderSocketId).emit('accept-request', {
+                    receiverName: receiverUser.username
+                });
+            }
         }
 
         return res.status(201).json({ message: 'Request Accepted' });
@@ -206,25 +208,17 @@ const rejectRequest = async (req, res) => {
         if (!sender || !receiver) {
             return res.status(200).json({ message: 'No Data Sent Properly' })
         }
-        Promise.all([
-            await FollowRequest.findOneAndUpdate(
-                {
-                    follower: sender,
-                    following: receiver,
-
-                },
-                {
-                    $set: {
-                        requestStatus: 'Rejected'
-                    }
-                }
+        await Promise.all([
+            FollowRequest.findOneAndUpdate(
+                { follower: sender, following: receiver },
+                { $set: { requestStatus: 'Rejected' } }
             ),
-            await Notification.deleteOne({
+            Notification.deleteOne({
                 sender: sender,
                 receiver: receiver,
                 notifyType: 'Follow_Request'
             })
-        ])
+        ]);
 
         return res.status(201).json({ message: 'User deleted Successfully..' })
     } catch (error) {
@@ -233,4 +227,3 @@ const rejectRequest = async (req, res) => {
 }
 
 module.exports = { sendFollowData, followRequest, acceptRequest, rejectRequest };
-

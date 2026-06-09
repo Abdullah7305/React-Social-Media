@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import Sidebar from '../Components/Sidebar';
 import PostForm from '../Components/PostForm';
 import { initSocket, disconnectSocket } from '../socket';
-import { Menu, X } from 'lucide-react';
+import { Menu } from 'lucide-react';
 
 const RootLayout = () => {
     const [darkMode, setDarkMode] = useState(true);
@@ -30,42 +30,44 @@ const RootLayout = () => {
         };
     }, [navigate]);
 
-    // Close mobile menu on route change (simple way - can be improved with useLocation)
     const closeMobileMenu = () => setMobileMenuOpen(false);
+    const toggleMobileMenu = () => setMobileMenuOpen((prev) => !prev);
 
     return (
         <div className={`min-h-screen flex transition-colors duration-300 ${darkMode ? 'bg-black text-white' : 'bg-[#FAFAFA] text-[#262626]'}`}>
             
-            {/* Mobile Top Bar - only visible on small screens */}
-            <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-black border-b border-[#262626] px-4 py-3 flex items-center justify-between">
+            {/* Mobile/Tablet Top Header (Hidden on desktop `lg`) */}
+            <div className={`lg:hidden fixed top-0 left-0 right-0 h-14 z-40 border-b flex items-center justify-between px-4 transition-colors duration-300 ${
+                darkMode ? 'bg-black border-[#262626]' : 'bg-white border-[#DBDBDB]'
+            }`}>
                 <div className="flex items-center gap-3">
+                    {/* Burger Button to Open Sidebar */}
                     <button 
-                        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                        className="p-2 -ml-2 text-white"
-                        aria-label="Toggle menu"
+                        onClick={toggleMobileMenu}
+                        className={`p-2 rounded-lg transition-colors ${darkMode ? 'hover:bg-[#1A1A1A] text-white' : 'hover:bg-gray-100 text-[#262626]'}`}
+                        aria-label="Toggle navigation menu"
                     >
-                        {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+                        <Menu size={24} />
                     </button>
                     <span className="text-xl font-bold tracking-tight">Post Pops</span>
                 </div>
                 
-                {/* Quick actions on mobile top bar */}
-                <div className="flex items-center gap-2">
-                    <button 
-                        onClick={() => setIsPostFormOpen(true)}
-                        className="p-2 text-white"
-                        aria-label="Create post"
-                    >
-                        +
-                    </button>
-                </div>
+                {/* Fast Action Create Button on Mobile Header */}
+                <button 
+                    onClick={() => setIsPostFormOpen(true)}
+                    className="p-2 text-blue-500 font-bold text-lg"
+                    aria-label="Create post"
+                >
+                    +
+                </button>
             </div>
 
-            {/* Instagram-style Left Sidebar */}
+            {/* Fixed Sidebar Container on both Mobile & Desktop */}
             <div 
                 className={`
-                    fixed lg:static top-0 left-0 h-screen z-[60] transition-transform duration-300 ease-in-out
-                    ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+                    fixed top-0 left-0 h-screen w-[245px] z-50 transition-transform duration-300 ease-in-out
+                    ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
+                    lg:translate-x-0
                 `}
             >
                 <Sidebar 
@@ -80,16 +82,16 @@ const RootLayout = () => {
                 />
             </div>
 
-            {/* Backdrop for mobile menu */}
+            {/* Backdrop Overlay for Mobile when Sidebar is open */}
             {mobileMenuOpen && (
                 <div 
-                    className="lg:hidden fixed inset-0 bg-black/60 z-[55]" 
+                    className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40 transition-opacity duration-300" 
                     onClick={closeMobileMenu}
                 />
             )}
 
-            {/* Main Content Area */}
-            <div className={`flex-1 transition-all duration-300 ${mobileMenuOpen ? 'lg:ml-[245px]' : 'lg:ml-[245px]'} pt-14 lg:pt-0`}>
+            {/* Main Content Area (padding-left offsets the fixed sidebar on desktop `lg`) */}
+            <div className="flex-1 min-w-0 transition-all duration-300 pt-14 lg:pt-0 lg:pl-[245px]">
                 <main className="min-h-screen">
                     <Outlet context={[darkMode]} />
                 </main>
